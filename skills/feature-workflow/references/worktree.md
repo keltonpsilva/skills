@@ -1,21 +1,28 @@
 # Worktree, branch and cleanup commands
 
-Run setup from the primary checkout. Replace `<TICKET>` with the ticket id (e.g. `ABC-37`), `<ticket>` with its lower-case form, and `<slug>` with a kebab-case title (≤ 5 words).
+Run setup from the primary checkout. Names depend on the mode. `<slug>` is a kebab-case summary (≤ 5 words); `<TICKET>` is the ticket id (e.g. `ABC-37`) and `<ticket>` its lower-case form.
+
+| | Ticket mode | Context mode |
+|---|---|---|
+| `<key>` | `<ticket>` | `<slug>` |
+| `<branch>` | `feat/<TICKET>-<slug>` | `feat/<slug>` |
+
+Replace `<key>` and `<branch>` below accordingly.
 
 ## Create
 
 ```bash
 PRIMARY="$(git rev-parse --show-toplevel)"
 REPO="$(basename "$PRIMARY")"
-WT="$PRIMARY/../$REPO.worktrees/<ticket>"
-BRANCH="feat/<TICKET>-<slug>"
+WT="$PRIMARY/../$REPO.worktrees/<key>"
+BRANCH="<branch>"
 
 git fetch origin
 BASE="$(git symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null | sed 's#^origin/##')"
 BASE="${BASE:-main}"
 
-# Abort if another agent already owns this ticket
-git worktree list | grep -i "<ticket>" && echo "worktree exists, stop" && exit 1
+# Abort if another agent already owns this ticket or slug
+git worktree list | grep -i "<key>" && echo "worktree exists, stop" && exit 1
 git show-ref --verify --quiet "refs/heads/$BRANCH" && echo "branch exists, stop" && exit 1
 git ls-remote --exit-code --heads origin "$BRANCH" && echo "remote branch exists, stop" && exit 1
 
@@ -44,8 +51,8 @@ The worktree is deleted at clean-up, so do not create another one. Work on the e
 ```bash
 git status --short   # must be clean, otherwise stop and report
 git fetch origin
-git checkout feat/<TICKET>-<slug>
-git pull --ff-only origin feat/<TICKET>-<slug>
+git checkout <branch>
+git pull --ff-only origin <branch>
 ```
 
 Commit and `git push` to the same branch; the open PR updates. Never commit to the base branch.
@@ -55,7 +62,7 @@ Commit and `git push` to the same branch; the open PR updates. Never commit to t
 From the primary checkout:
 
 ```bash
-git worktree remove ../<repo>.worktrees/<ticket>   # no --force
+git worktree remove ../<repo>.worktrees/<key>   # no --force
 git worktree prune
 ```
 

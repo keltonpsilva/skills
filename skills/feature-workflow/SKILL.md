@@ -1,15 +1,27 @@
 ---
 name: feature-workflow
-description: Use when implementing a new feature or ticket-driven change from a tracker ticket (e.g. "implement ABC-37", "/feature-workflow ABC-37"). Runs the full flow - plan and brainstorm, isolated git worktree and ticket-named branch, TDD, verification, PR, cleanup.
+description: Use when implementing a new feature or change from a tracker ticket (e.g. "implement ABC-37", "/feature-workflow ABC-37") or from a written description when there is no ticket (e.g. "/feature-workflow add a status filter to the list"). Runs the full flow - plan and brainstorm, isolated git worktree and named branch, TDD, verification, PR, cleanup.
 ---
 
-# Feature workflow (ticket → PR)
+# Feature workflow (ticket or context → PR)
 
-Invocation: `/feature-workflow <TICKET>` (e.g. `ABC-37`), or ask your agent to use this skill for a ticket. The argument is the ticket id (`<PREFIX>-<n>`). If it is missing, ask for it (or for a short description if the work has no ticket; then use `feat/<slug>` and skip tracker steps).
+Invocation: `/feature-workflow <TICKET>` or `/feature-workflow <context>`, or ask your agent to use this skill. The argument is one of:
 
-Several agents may work on the same repo at the same time. Isolation (one worktree and one branch per ticket) is what makes that safe.
+- **Ticket mode**: a ticket id (`<PREFIX>-<n>`, e.g. `ABC-37`), or context that mentions one. The ticket is the source of truth.
+- **Context mode**: free-form text (or a pasted spec) describing what to build, with no ticket. The confirmed brief from step 1 is the source of truth.
 
-Throughout, `<TICKET>` is the ticket id, `<ticket>` its lower-case form, `<slug>` a kebab-case title (≤ 5 words), `<base>` the repo's default branch (`git symbolic-ref --short refs/remotes/origin/HEAD | sed 's#origin/##'`, usually `main`), and `<repo>` the primary checkout's folder name.
+If the argument is missing, ask for a ticket id or a description before doing anything else.
+
+Several agents may work on the same repo at the same time. Isolation (one worktree and one branch per ticket or context) is what makes that safe.
+
+Throughout, `<TICKET>` is the ticket id, `<ticket>` its lower-case form, `<slug>` a kebab-case summary (≤ 5 words; in context mode, derive it from the brief and confirm it with the user), `<key>` the identifier used for the worktree (see table), `<branch>` the feature branch name, `<base>` the repo's default branch (`git symbolic-ref --short refs/remotes/origin/HEAD | sed 's#origin/##'`, usually `main`), and `<repo>` the primary checkout's folder name.
+
+| | Ticket mode | Context mode |
+|---|---|---|
+| Key (`<key>`) | `<ticket>` | `<slug>` |
+| Branch (`<branch>`) | `feat/<TICKET>-<slug>` | `feat/<slug>` |
+| Worktree | `../<repo>.worktrees/<ticket>` | `../<repo>.worktrees/<slug>` |
+| Commit / PR title | `feat: <summary> (<TICKET>)` | `feat: <summary>` |
 
 ## Hard rules
 
@@ -17,7 +29,7 @@ Throughout, `<TICKET>` is the ticket id, `<ticket>` its lower-case form, `<slug>
 - Never write code before the plan is approved by the user (step 2).
 - Never merge the PR, never push to `<base>`, never use `--no-verify`, never `git worktree remove --force`.
 - Never touch worktrees or branches you did not create (`git worktree list` to inspect).
-- If something blocks you (dirty state, branch collision, `gh`/tracker auth failure), stop and report. Don't work around it.
+- If something blocks you (dirty state, branch collision, `gh` auth failure, tracker auth failure in ticket mode), stop and report. Don't work around it.
 
 ## 0. Learn the project's conventions
 
@@ -28,14 +40,24 @@ Read the project's agent/contributor docs first (`AGENTS.md`, `CLAUDE.md`, `CONT
 - architecture, styling, naming and commit conventions;
 - how e2e/integration tests are run.
 
-If the docs name a ticket prefix or branch convention, it overrides the defaults below.
+If the docs name a ticket prefix or branch convention, it overrides the defaults above.
 
-## 1. Read the ticket
+## 1. Read the ticket or confirm the context
+
+**Ticket mode**
 
 - Fetch the ticket with the tracker MCP/CLI if your agent has one (Linear, Jira, GitHub issues): title, description, acceptance criteria, scope/surface, linked docs.
 - No tracker access: ask the user to paste the ticket.
-- Cross-check any roadmap or spec docs the project keeps (e.g. `docs/`).
 - Set the ticket to **In Progress** (skip silently if there is no tracker access).
+
+**Context mode** (no tracker calls, no status updates)
+
+- Restate the context as a short brief: goal, surface touched, acceptance criteria, out of scope, and the proposed `<slug>`.
+- Ask the user to confirm or correct the brief. Don't plan until they do. If the context is too thin to write acceptance criteria, ask for what is missing.
+
+**Both modes**
+
+- Cross-check any roadmap or spec docs the project keeps (e.g. `docs/`).
 
 ## 2. Plan and brainstorm (before any code)
 
@@ -44,14 +66,13 @@ If the docs name a ticket prefix or branch convention, it overrides the defaults
 3. If you touch an external API contract, read the project's API docs and verify against the live spec or schema.
 4. UI work: use whatever design/accessibility skills your agent has installed.
 5. **Ask the user questions.** As many as needed: scope, out-of-scope, edge cases, loading/empty/error states, mobile vs desktop, theming, a11y, API gaps, copy. Prefer your agent's structured-question tool if it has one. Don't guess on product decisions.
-6. Write the plan: files per layer, tests to write first, risks, open questions. Present it and **wait for approval**.
+6. Write the plan (against the ticket, or the confirmed brief in context mode): files per layer, tests to write first, risks, open questions. Present it and **wait for approval**.
 
 ## 3. Create the worktree and branch
 
 Details and exact commands: [references/worktree.md](references/worktree.md).
 
-- Branch: `feat/<TICKET>-<slug>`.
-- Worktree: `../<repo>.worktrees/<ticket>`, created from fresh `origin/<base>`.
+- Branch and worktree: names from the table above (`<branch>` and `<key>`), created from fresh `origin/<base>`.
 - Abort if the branch or path already exists. Another agent owns it.
 - In the worktree: copy the gitignored env files the project needs, run the install command.
 - From now on, **every command runs with the worktree as cwd**. Use a unique `PORT` for dev servers / e2e runs.
@@ -63,7 +84,7 @@ Follow [test-driven-development](../test-driven-development/SKILL.md) and the pr
 - Follow the architecture, layering, styling and naming rules from the project's docs (step 0). Reuse existing abstractions; don't introduce parallel ones.
 - Keep changes scoped to the approved plan.
 
-Commit in small logical steps. Conventional commit format with the ticket id, e.g. `feat: ship Privacy and Terms pages (<TICKET>)`. Add whatever attribution lines your harness requires.
+Commit in small logical steps. Conventional commit format, plus the ticket id in ticket mode, e.g. `feat: ship Privacy and Terms pages (<TICKET>)` or, in context mode, `feat: ship Privacy and Terms pages`. Add whatever attribution lines your harness requires.
 
 ## 5. Verify
 
@@ -78,18 +99,20 @@ Review your own diff against `origin/<base>` using `code-review` / `simplify` if
 ## 7. Push and open the PR
 
 ```bash
-git push -u origin feat/<TICKET>-<slug>
+git push -u origin <branch>
 gh pr create --base <base> --title "feat: <summary> (<TICKET>)" --body "<see below>"
 ```
 
-PR body: summary, ticket link plus a closing keyword (`Closes <TICKET>`), test plan (commands run and results), screenshots for UI changes, open follow-ups. Then set the ticket to **In Review** and comment the PR link on it (skip if there is no tracker access).
+In context mode, leave out the ` (<TICKET>)` suffix.
+
+PR body: summary, test plan (commands run and results), screenshots for UI changes, open follow-ups. In ticket mode, also add the ticket link plus a closing keyword (`Closes <TICKET>`), then set the ticket to **In Review** and comment the PR link on it (skip if there is no tracker access). In context mode, include the confirmed brief (goal and acceptance criteria) instead, and no `Closes` line.
 
 ## 8. Clean up
 
 From the primary checkout (not from inside the worktree):
 
 ```bash
-git worktree remove ../<repo>.worktrees/<ticket>
+git worktree remove ../<repo>.worktrees/<key>
 git worktree prune
 ```
 
@@ -102,8 +125,8 @@ If more changes are needed after delivery (review feedback, a missed requirement
 ```bash
 git status --short   # must be clean, otherwise stop and report
 git fetch origin
-git checkout feat/<TICKET>-<slug>
-git pull --ff-only origin feat/<TICKET>-<slug>
+git checkout <branch>
+git pull --ff-only origin <branch>
 ```
 
 Then implement with TDD (step 4), run the verify command (step 5), commit in small steps, and `git push`. The existing PR updates; don't open a new one. Never commit to `<base>`.

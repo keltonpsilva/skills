@@ -6,7 +6,7 @@ Reusable agent skills (Claude Code, OpenCode and any agent that reads `SKILL.md`
 
 | Skill | What it does |
 | --- | --- |
-| [`feature-workflow`](skills/feature-workflow/SKILL.md) | Ticket → plan → isolated git worktree → TDD → verify → PR → cleanup. Depends on `test-driven-development`. |
+| [`feature-workflow`](skills/feature-workflow/SKILL.md) | Ticket or written context → plan → isolated git worktree → TDD → verify → PR → cleanup. Depends on `test-driven-development`. |
 | [`test-driven-development`](skills/test-driven-development/SKILL.md) | Failing test first, minimal code, refactor. |
 
 ## Install
@@ -36,6 +36,6 @@ The skills are project-agnostic and discover conventions at run time. For best r
 
 - the verify command that mirrors CI and the install command;
 - architecture, styling and commit conventions;
-- the ticket prefix and tracker (Linear, Jira, GitHub issues), if any.
+- the ticket prefix and tracker (Linear, Jira, GitHub issues), if any (optional: without a ticket, pass a description and the skill runs in context mode).
 
 Requirements: `git` (worktrees) and the `gh` CLI for opening PRs.

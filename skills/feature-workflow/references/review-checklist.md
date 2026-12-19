@@ -3,7 +3,7 @@
 Run `git diff origin/<base>...HEAD` and check each item.
 
 **Scope**
-- Matches the ticket's acceptance criteria and the approved plan. No unrelated changes.
+- Matches the acceptance criteria (ticket, or the confirmed brief in context mode) and the approved plan. No unrelated changes.
 - No stray files: build output, coverage reports, test artifacts, `.env*`, editor/OS files, debug logs. No secrets.
 
 **Architecture and conventions**
@@ -23,5 +23,5 @@ Run `git diff origin/<base>...HEAD` and check each item.
 - The project's verify command passes locally.
 
 **Git**
-- Commits are small and use conventional format with the ticket id.
-- Branch is `feat/<TICKET>-<slug>` and is based on current `origin/<base>`.
+- Commits are small and use conventional format (with the ticket id in ticket mode).
+- Branch is `<branch>` (`feat/<TICKET>-<slug>` or `feat/<slug>`) and is based on current `origin/<base>`.
