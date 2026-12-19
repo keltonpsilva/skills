@@ -11,24 +11,47 @@ Reusable agent skills (Claude Code, OpenCode and any agent that reads `SKILL.md`
 
 ## Install
 
-Install `feature-workflow` together with `test-driven-development` (it links to it by relative path).
+Install `feature-workflow` together with `test-driven-development` (it links to it by relative path, so they must sit side by side).
 
-Per project (symlink so updates here flow through, or `cp -R` to pin a version):
+### Into a project
+
+Run from the root of the project you want to use the skills in:
 
 ```bash
-SKILLS=/path/to/this/repo/skills
-mkdir -p .agents/skills
-cp -R "$SKILLS/feature-workflow" "$SKILLS/test-driven-development" .agents/skills/
+# 1. download (shallow clone into a temp dir, removed afterwards)
+TMP="$(mktemp -d)"
+git clone --depth 1 https://github.com/keltonpsilva/skills.git "$TMP"
 
-# expose to the agents you use
+# 2. copy the skills into the project
+mkdir -p .agents/skills
+cp -R "$TMP"/skills/feature-workflow "$TMP"/skills/test-driven-development .agents/skills/
+rm -rf "$TMP"
+
+# 3. expose them to the agents you use (relative symlinks)
 mkdir -p .claude/skills .opencode/skills
 for s in feature-workflow test-driven-development; do
-  ln -s ../../.agents/skills/$s .claude/skills/$s
-  ln -s ../../.agents/skills/$s .opencode/skills/$s
+  ln -sfn ../../.agents/skills/$s .claude/skills/$s
+  ln -sfn ../../.agents/skills/$s .opencode/skills/$s
 done
 ```
 
-Globally for Claude Code: copy or symlink both folders into `~/.claude/skills/`.
+Commit `.agents/skills`, `.claude/skills` and `.opencode/skills` so the whole team gets them. Only keep the agent folders you actually use. To pin a release, add `--branch <tag>` to the clone.
+
+Check it worked: start your agent in the project and run `/feature-workflow` (Claude Code) or ask it to list its skills.
+
+### Globally (every project)
+
+```bash
+git clone https://github.com/keltonpsilva/skills.git ~/.keltonpsilva-skills
+mkdir -p ~/.claude/skills
+ln -sfn ~/.keltonpsilva-skills/skills/feature-workflow ~/.claude/skills/feature-workflow
+ln -sfn ~/.keltonpsilva-skills/skills/test-driven-development ~/.claude/skills/test-driven-development
+```
+
+### Update
+
+- Project install: re-run the commands above (the `cp -R` overwrites the old copy; delete the old folders first if files were removed upstream).
+- Global install: `git -C ~/.keltonpsilva-skills pull`.
 
 ## Per-project setup
 
