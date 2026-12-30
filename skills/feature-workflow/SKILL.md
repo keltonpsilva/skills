@@ -79,7 +79,7 @@ Details and exact commands: [references/worktree.md](references/worktree.md).
 
 ## 4. Implement with TDD
 
-Follow [test-driven-development](../test-driven-development/SKILL.md) and the project's testing docs: failing test first, minimal code, refactor. Mock external services only at the boundary (the project's mocking approach).
+Follow the project's testing docs: write a failing test first, watch it fail, write the minimal code to pass, then refactor. If a `test-driven-development` skill is installed, follow it too. Mock external services only at the boundary (the project's mocking approach).
 
 - Follow the architecture, layering, styling and naming rules from the project's docs (step 0). Reuse existing abstractions; don't introduce parallel ones.
 - Keep changes scoped to the approved plan.
